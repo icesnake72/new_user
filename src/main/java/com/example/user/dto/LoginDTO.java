@@ -4,15 +4,14 @@ import lombok.*;
 
 
 /**
- * 회원 가입 전용 Data Transfer Object
+ * 로그인 전용 Data Transfer Object
  * */
 @Getter
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
 @ToString   // for debugging
-public class SignupDTO {
+public class LoginDTO {
   private String email;
   private String password;
-  private String name;
 }

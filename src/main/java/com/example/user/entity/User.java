@@ -1,6 +1,7 @@
 package com.example.user.entity;
 
-import com.example.user.dto.SignupDTO;
+import com.example.user.dto.RequestUserDTO;
+import com.example.user.dto.UserDTO;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -69,7 +70,7 @@ public class User {
     private Status status;
 
     // Static Factory Method
-    public static User fromDTO(SignupDTO dto) {
+    public static User fromDTO(RequestUserDTO dto) {
         User user = new User();
         user.setEmail(dto.getEmail());
         user.setPassword(dto.getPassword());
@@ -80,5 +81,9 @@ public class User {
         user.setIsSuperUser(false);
         user.setFailedLoginAttempts(0);
         return user;
+    }
+
+    public static UserDTO toUserDTO(User user) {
+      return new UserDTO(user.getId(), user.getEmail(), user.getName());
     }
 }

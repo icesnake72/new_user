@@ -1,10 +1,12 @@
 package com.example.user.controller;
 
-import com.example.user.dto.SignupDTO;
+import com.example.user.dto.LoginDTO;
+import com.example.user.dto.RequestUserDTO;
 import com.example.user.dto.UserApiResponse;
 import com.example.user.dto.UserDTO;
 import com.example.user.entity.User;
 import com.example.user.service.UserService;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,7 +30,7 @@ public class UserController {
     }
 
     @PostMapping("/signup")
-    public ResponseEntity<UserApiResponse<UserDTO>> signup(@RequestBody SignupDTO signupDTO) {
+    public ResponseEntity<UserApiResponse<UserDTO>> signup(@RequestBody RequestUserDTO signupDTO) {
         try {
             // 입력 검증
             if (signupDTO.getEmail() == null || signupDTO.getEmail().isEmpty()) {
@@ -63,7 +65,7 @@ public class UserController {
             // 회원가입 처리
             User user = userService.signup(signupDTO);
 
-            UserDTO userDTO = UserDTO.fromEntity(user);
+            UserDTO userDTO = User.toUserDTO(user);
             UserApiResponse<UserDTO> response = new UserApiResponse<>(
                     "success",
                     "User registered successfully",
@@ -89,6 +91,52 @@ public class UserController {
             );
             return ResponseEntity.status(500).body(response);
         }
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<UserApiResponse<UserDTO>> login(@RequestBody LoginDTO loginDTO, HttpSession session) {
+      System.out.println(loginDTO);
+      try {
+        // 입력값 검증
+        if (loginDTO.getEmail() == null || loginDTO.getPassword()==null) {
+          return ResponseEntity.badRequest().body(new UserApiResponse<>("error", "이메일과 비밀번호는 필수입니다.", null));
+        }
+
+        // 로그인 검증
+        UserDTO userDTO = userService.login(loginDTO);
+
+        // 세션에 사용자 정보 저장
+        session.setAttribute("loginUser", userDTO);
+
+        // 사용자 정보 반환
+        return ResponseEntity.ok(new UserApiResponse<>("success", "로그인 성공", userDTO));
+      } catch (IllegalArgumentException e) {
+        return ResponseEntity.badRequest().body(
+            new UserApiResponse<>("error", e.getMessage(), null)
+        );
+      } catch (Exception e) {
+        return ResponseEntity.internalServerError().body(
+            new UserApiResponse<>("error", "처리중에 에러가 발생했습니다. 관리자에게 문의하세요\n에러: "+e.getMessage(), null)
+        );
+      }
+    }
+
+    @GetMapping("/session")
+    public ResponseEntity<UserApiResponse<UserDTO>> checkSession(HttpSession session) {
+      UserDTO userDTO = (UserDTO) session.getAttribute("loginUser");
+
+      if (userDTO != null) {
+        return ResponseEntity.ok(new UserApiResponse<>("success", "이미 로그인한 사용자입니다", userDTO));
+      } else {
+        return ResponseEntity.status(401)
+            .body(new UserApiResponse<>("error", "로그인이 필요합니다", null));
+      }
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<UserApiResponse<String>> logout(HttpSession session) {
+      session.invalidate();
+      return ResponseEntity.ok(new UserApiResponse<>("success", "Logged out successfully", null));
     }
 
 
